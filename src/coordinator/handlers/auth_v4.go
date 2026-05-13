@@ -32,7 +32,8 @@ type LoginResponseV4 struct {
 
 type ProvidersResponseV4 struct {
 	Data struct {
-		Internal struct {
+		ProxyAuth bool `json:"proxy_auth"`
+		Internal  struct {
 			Enable   bool   `json:"enable"`
 			Name     string `json:"name"`
 			Position int    `json:"position"`
@@ -163,6 +164,7 @@ func (h *AuthHandler) V4DeleteSession(c echo.Context) error {
 // V4ListProviders handles GET /api/v4/auth/providers
 func (h *AuthHandler) V4ListProviders(c echo.Context) error {
 	var resp ProvidersResponseV4
+	resp.Data.ProxyAuth = h.proxyAuth.Enable
 	resp.Data.Internal.Enable = true
 	resp.Data.Internal.Name = "internal"
 	resp.Data.Internal.Position = 0

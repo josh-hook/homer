@@ -8,6 +8,7 @@ export interface PasswordAuthMethodRow {
 }
 
 export interface ParsedLoginProviders {
+  proxyAuth: boolean
   passwordMethods: PasswordAuthMethodRow[]
   oauthProviderNames: string[]
   /** Single OAuth provider with auto_redirect (only one provider is supported). */
@@ -20,6 +21,7 @@ export interface ParsedLoginProviders {
  */
 export function parseLoginProvidersPayload(payload: unknown): ParsedLoginProviders {
   const out: ParsedLoginProviders = {
+    proxyAuth: false,
     passwordMethods: [],
     oauthProviderNames: [],
     autoOAuthProvider: null,
@@ -34,6 +36,11 @@ export function parseLoginProvidersPayload(payload: unknown): ParsedLoginProvide
     return out
   }
   const d = data as Record<string, unknown>
+
+  if (d.proxy_auth === true) {
+    out.proxyAuth = true
+    return out
+  }
 
   const internal = d.internal
   if (internal && typeof internal === 'object') {

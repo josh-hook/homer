@@ -347,8 +347,9 @@ type CoordinatorConfig struct {
 	IPAliasCacheTTLSec int `json:"ip_alias_cache_ttl_sec" mapstructure:"ip_alias_cache_ttl_sec" default:"30"`
 
 	// Authentication settings
-	JWT  JWTConfig  `json:"jwt" mapstructure:"jwt"`
-	Auth AuthConfig `json:"auth" mapstructure:"auth"`
+	JWT       JWTConfig       `json:"jwt" mapstructure:"jwt"`
+	Auth      AuthConfig      `json:"auth" mapstructure:"auth"`
+	ProxyAuth ProxyAuthConfig `json:"proxy_auth" mapstructure:"proxy_auth"`
 
 	// OAuth2Provider is optional single OAuth2 IdP configuration (nil or disabled = no OAuth).
 	OAuth2Provider *OAuthProviderConfig `json:"oauth2_provider,omitempty" mapstructure:"oauth2_provider"`
@@ -700,6 +701,15 @@ type NodeEndpoint struct {
 	UseTLS        bool   `json:"use_tls" mapstructure:"use_tls" default:"false"`
 	Token         string `json:"token" mapstructure:"token" default:""`
 	Priority      int    `json:"priority" mapstructure:"priority" default:"0"`
+}
+
+// ProxyAuthConfig configures proxy authentication mode.
+// When enabled, Homer trusts that an upstream reverse proxy (e.g. oauth2-proxy)
+// has already authenticated all requests and skips its own login flow.
+type ProxyAuthConfig struct {
+	Enable bool   `json:"enable" mapstructure:"enable" default:"false"`
+	User   string `json:"user" mapstructure:"user" default:"proxy-user"`
+	Admin  bool   `json:"admin" mapstructure:"admin" default:"true"`
 }
 
 // JWTConfig configures JWT authentication

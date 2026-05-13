@@ -149,6 +149,10 @@ func (h *AuthHandler) parseBearerToken(c echo.Context) (*jwt.Token, *JWTClaims, 
 func (h *AuthHandler) JWTMiddlewareV4() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			if h.proxyAuth.Enable {
+				h.setSyntheticProxyUser(c)
+				return next(c)
+			}
 			if h.jwtSecret == "" {
 				return next(c)
 			}

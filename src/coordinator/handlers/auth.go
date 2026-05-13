@@ -33,6 +33,7 @@ type AuthHandler struct {
 
 	authTokenSvc *services.AuthTokenService
 	apiSettings  config.APISettingsConfig
+	proxyAuth    config.ProxyAuthConfig
 }
 
 // OAuthProvider represents a configured OAuth2 provider
@@ -59,6 +60,7 @@ func NewAuthHandlerWithUserService(
 	authTokenSvc *services.AuthTokenService,
 	apiSettings config.APISettingsConfig,
 	ldapAuth *services.LDAPAuthService,
+	proxyAuth config.ProxyAuthConfig,
 ) *AuthHandler {
 	return &AuthHandler{
 		jwtSecret:    secret,
@@ -70,6 +72,7 @@ func NewAuthHandlerWithUserService(
 		providers:    providers,
 		authTokenSvc: authTokenSvc,
 		apiSettings:  apiSettings,
+		proxyAuth:    proxyAuth,
 	}
 }
 
@@ -210,10 +213,25 @@ func (h *AuthHandler) GetProfile(c echo.Context) error {
 	})
 }
 
+func (h *AuthHandler) setSyntheticProxyUser(c echo.Context) {
+	claims := &JWTClaims{
+		Username: h.proxyAuth.User,
+		Admin:    h.proxyAuth.Admin,
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token.Valid = true
+	c.Set("user", token)
+}
+
 // JWTMiddleware returns the JWT middleware function
 func (h *AuthHandler) JWTMiddleware() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			if h.proxyAuth.Enable {
+				h.setSyntheticProxyUser(c)
+				return next(c)
+			}
+
 			// Skip if no secret configured
 			if h.jwtSecret == "" {
 				return next(c)

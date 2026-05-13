@@ -216,6 +216,7 @@ func (c *Coordinator) setupRoutes() {
 		authTokenSvc,
 		c.config.APISettings,
 		ldapAuth,
+		c.config.ProxyAuth,
 	)
 	usersHandler := handlers.NewUsersHandler(userService)
 	userSettingsHandler := handlers.NewUserSettingsHandler(userSettingsService, userMappingService)
@@ -294,7 +295,7 @@ func (c *Coordinator) setupRoutes() {
 
 	// Protected routes (JWT required) - v3
 	protected := c.echo.Group("/api/v3")
-	if c.config.JWT.Secret != "" {
+	if c.config.JWT.Secret != "" || c.config.ProxyAuth.Enable {
 		protected.Use(authHandler.JWTMiddleware())
 	}
 	{
@@ -318,7 +319,7 @@ func (c *Coordinator) setupRoutes() {
 	}
 
 	protectedV1 := c.echo.Group("/api/v1")
-	if c.config.JWT.Secret != "" {
+	if c.config.JWT.Secret != "" || c.config.ProxyAuth.Enable {
 		protectedV1.Use(authHandler.JWTMiddleware())
 	}
 	{
@@ -351,7 +352,7 @@ func (c *Coordinator) setupRoutes() {
 	}
 
 	protectedV4 := c.echo.Group("/api/v4")
-	if c.config.JWT.Secret != "" {
+	if c.config.JWT.Secret != "" || c.config.ProxyAuth.Enable {
 		protectedV4.Use(authHandler.JWTMiddlewareV4())
 	}
 	{

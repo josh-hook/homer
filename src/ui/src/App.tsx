@@ -19,7 +19,7 @@ import ResetPanel from './settings/ResetPanel'
 import ApiDocsPanel from './settings/ApiDocsPanel'
 import { detectRole, getSectionPerms, canViewSection, canWriteSection } from './settings/permissions'
 import DashboardHeader from './dashboard/DashboardHeader'
-import { handleUnauthorized } from './api'
+import { handleUnauthorized, setProxyAuthMode } from './api'
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { WindowDock } from "@/components/ui/window-dock"
 import { useConfirm } from "@/components/ui/confirm-dialog"
@@ -62,6 +62,7 @@ function App() {
   })
   /** False while not on Users settings; used to load immediately on enter and debounce filter changes. */
   const usersSettingsActiveRef = useRef(false)
+  const [proxyAuth, setProxyAuth] = useState(false)
   const [passwordAuthMethods, setPasswordAuthMethods] = useState<PasswordAuthMethodRow[]>([])
   const [oauthProviderNames, setOauthProviderNames] = useState<string[]>([])
   const [autoOAuthProvider, setAutoOAuthProvider] = useState<string | null>(null)
@@ -86,10 +87,13 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!token) {
-      loadAuthProviders()
-      return
-    }
+    loadAuthProviders()
+  }, [])
+
+  const authenticated = !!token || proxyAuth
+
+  useEffect(() => {
+    if (!authenticated) return
 
     const applyHash = () => {
       const hash = window.location.hash.replace('#', '')
@@ -103,7 +107,7 @@ function App() {
     applyHash()
     window.addEventListener('hashchange', applyHash)
     return () => window.removeEventListener('hashchange', applyHash)
-  }, [token])
+  }, [authenticated])
 
   useEffect(() => {
     if (!settingsOpen) return
@@ -140,6 +144,11 @@ function App() {
       if (res.ok) {
         const payload = await res.json()
         const parsed = parseLoginProvidersPayload(payload)
+        if (parsed.proxyAuth) {
+          setProxyAuthMode(true)
+          setProxyAuth(true)
+          return
+        }
         setPasswordAuthMethods(parsed.passwordMethods)
         setOauthProviderNames(parsed.oauthProviderNames)
         setAutoOAuthProvider(parsed.autoOAuthProvider)
@@ -178,7 +187,7 @@ function App() {
   }
 
   const loadMe = async () => {
-    if (!token) return
+    if (!token && !proxyAuth) return
     setLoadingMe(true)
     try {
       const res = await fetch(`${apiBase}/me`, { headers: authHeader })
@@ -372,7 +381,7 @@ function App() {
 
   useEffect(() => {
     const onUsers =
-      !!token && settingsOpen && activeSection === 'users'
+      authenticated && settingsOpen && activeSection === 'users'
     if (!onUsers) {
       usersSettingsActiveRef.current = false
       return
@@ -391,10 +400,10 @@ function App() {
   }, [token, settingsOpen, activeSection, filters])
 
   useEffect(() => {
-    if (token) {
+    if (authenticated) {
       loadMe()
     }
-  }, [token])
+  }, [authenticated])
 
   // Redirect to login when any API returns 401 (expired/invalid token)
   useEffect(() => {
@@ -485,7 +494,7 @@ function App() {
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <div className="app">
         <main className="content">
-          {!token ? (
+          {!authenticated ? (
             <LoginPage
               apiBase={apiBase}
               passwordAuthMethods={passwordAuthMethods}

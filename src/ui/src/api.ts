@@ -1,6 +1,16 @@
 const apiBase: string = import.meta.env.VITE_API_BASE || '/api/v4'
 const tokenKey = 'homer_v4_token'
 
+let proxyAuthMode = false
+
+export function setProxyAuthMode(enabled: boolean): void {
+  proxyAuthMode = enabled
+}
+
+export function isProxyAuth(): boolean {
+  return proxyAuthMode
+}
+
 export type QueryParams = Record<string, string | number | boolean | null | undefined>
 
 export interface ApiErrorBody {
@@ -11,10 +21,12 @@ export interface ApiErrorBody {
 }
 
 function getToken(): string {
+  if (proxyAuthMode) return ''
   return localStorage.getItem(tokenKey) || ''
 }
 
 function authHeaders(): Record<string, string> {
+  if (proxyAuthMode) return {}
   const token = getToken()
   if (!token) return {}
   return { Authorization: `Bearer ${token}` }
@@ -22,6 +34,7 @@ function authHeaders(): Record<string, string> {
 
 /** Clear token and notify App to show login. Call on 401 from any API. */
 export function handleUnauthorized(): void {
+  if (proxyAuthMode) return
   localStorage.removeItem(tokenKey)
   window.dispatchEvent(new CustomEvent('auth:unauthorized'))
 }
